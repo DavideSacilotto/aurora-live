@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07152a">
+<meta name="description" content="Probabilità stimata di vedere l'aurora boreale nelle principali località islandesi.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Aurora Live · Islanda</title>
+<style>
+:root{color-scheme:dark;--bg:#07152a;--panel:#10233d;--line:#29415d;--muted:#a9bad0;--text:#f4f8ff;--accent:#65d6b3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#19395b 0%,var(--bg) 60%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:20px 15px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.top h1{font-size:23px;margin:0}.muted{color:var(--muted)}.small{font-size:12px}.status{font-size:12px;white-space:nowrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#32d39a;margin-right:5px}
+.panel{background:rgba(16,35,61,.9);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 8px 28px #0002}
+.flex{display:flex;justify-content:space-between;align-items:center;gap:10px}.big{font-size:38px;font-weight:800;letter-spacing:-2px}.bar{height:8px;background:#263d57;border-radius:20px;overflow:hidden;margin:8px 0}.fill{height:100%;border-radius:20px;transition:width .3s}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.place{width:100%;text-align:left;background:#10233d;color:var(--text);border:1px solid var(--line);border-radius:13px;padding:12px}.place.selected{border:2px solid var(--accent);padding:11px}.place strong{font-size:14px}.place .region{font-size:12px;color:var(--muted);margin-top:3px}.place .pct{font-weight:750}.statgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{background:#0b1c32;border-radius:11px;padding:11px}.stat b{display:block;font-size:21px;margin-top:3px}button{font:inherit;cursor:pointer}#refresh{border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--text);background:#10233d}#refresh:disabled{opacity:.5}.legend{display:flex;justify-content:space-between;font-size:12px;margin-top:5px}.foot{line-height:1.5;margin-top:15px}.installhint{display:none;border:1px solid #347a69;background:#0d302d;border-radius:12px;padding:12px;margin:12px 0;font-size:13px}@media(min-width:600px){main{padding-top:30px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main id="app">
+<header class="top">
+ <div><h1>🌌 Aurora Live</h1><div class="small muted">Islanda · monitoraggio in tempo reale</div></div>
+ <div class="status"><span class="dot"></span><span id="status">Connessione…</span></div>
+</header>
+<div id="installhint" class="installhint">Per aggiungerla alla schermata Home: apri il menu ⋮ di Chrome e scegli <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b>.</div>
+<section class="panel">
+ <div class="flex"><b>Attività geomagnetica globale</b><span class="small muted" id="kp-time">--</span></div>
+ <div class="flex"><div><span class="big" id="kp">--</span> <span class="muted">Kp / 9</span></div><b id="kp-label">Caricamento</b></div>
+ <div class="bar"><div id="kp-bar" class="fill" style="width:0;background:#65d6b3"></div></div>
+ <div class="legend muted"><span>Attività bassa</span><span>Tempesta geomagnetica</span></div>
+</section>
+<div class="flex"><b>Località islandesi</b><button id="refresh">↻ Aggiorna</button></div>
+<div class="grid" id="places" style="margin-top:10px"></div>
+<section class="panel" id="detail"><span class="muted">Seleziona una località</span></section>
+<section class="panel">
+ <b>Come leggere le probabilità</b>
+ <div class="legend"><span>0–19%</span><span class="muted">Molto bassa</span></div><div class="bar"><div class="fill" style="width:19%;background:#d97757"></div></div>
+ <div class="legend"><span>20–39%</span><span class="muted">Bassa</span></div><div class="bar"><div class="fill" style="width:39%;background:#d6a33d"></div></div>
+ <div class="legend"><span>40–59%</span><span class="muted">Discreta</span></div><div class="bar"><div class="fill" style="width:59%;background:#80a94d"></div></div>
+ <div class="legend"><span>60–79%</span><span class="muted">Buona</span></div><div class="bar"><div class="fill" style="width:79%;background:#20a77a"></div></div>
+ <div class="legend"><span>80–100%</span><span class="muted">Ottima</span></div><div class="bar"><div class="fill" style="width:100%;background:#438fe0"></div></div>
+</section>
+<p class="small muted foot">Fonti: NOAA Space Weather Prediction Center e Open-Meteo. La percentuale è una stima indicativa basata su attività geomagnetica, nuvolosità e buio; non è una probabilità ufficiale né una garanzia di avvistamento. Le previsioni meteo possono cambiare rapidamente.</p>
+<p class="small muted" id="updated">In attesa dei dati…</p>
+</main>
+<script>
+const locations=[
+{name:'Reykjavík',lat:64.1466,lon:-21.9426,region:'Sud-ovest'},
+{name:'Vík',lat:63.4186,lon:-19.006,region:'Costa sud'},
+{name:'Höfn',lat:64.2539,lon:-15.2082,region:'Sud-est'},
+{name:'Jökulsárlón',lat:64.0485,lon:-16.1798,region:'Laguna glaciale'},
+{name:'Selfoss',lat:63.9334,lon:-20.9971,region:'Sud'},
+{name:'Akureyri',lat:65.6835,lon:-18.0878,region:'Nord'},
+{name:'Mývatn',lat:65.6038,lon:-16.9961,region:'Nord-est'},
+{name:'Egilsstaðir',lat:65.2669,lon:-14.3948,region:'Est'},
+{name:'Ísafjörður',lat:66.0748,lon:-23.1353,region:'Fiordi occidentali'},
+{name:'Kirkjufell',lat:64.9417,lon:-23.3069,region:'Snæfellsnes'}
+];
+let data={},kp=0,selected=0;
+const el=id=>document.getElementById(id);
+const clamp=n=>Math.max(0,Math.min(100,Math.round(n)));
+function color(p){return p>=80?'#438fe0':p>=60?'#20a77a':p>=40?'#80a94d':p>=20?'#d6a33d':'#d97757'}
+function label(p){return p>=80?'Ottima':p>=60?'Buona':p>=40?'Discreta':p>=20?'Bassa':'Molto bassa'}
+function localHour(){return Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Atlantic/Reykjavik',hour:'2-digit',hourCycle:'h23'}).format(new Date()))}
+function render(){
+ el('kp').textContent=kp.toFixed(1);el('kp-bar').style.width=(kp/9*100)+'%';el('kp-bar').style.background=color(kp/9*100);
+ el('kp-label').textContent=kp>=7?'Tempesta forte':kp>=5?'Tempesta geomagnetica':kp>=3?'Attività moderata':'Attività contenuta';
+ const sorted=locations.map((l,i)=>({l,i,p:data[i]?.prob??0})).sort((a,b)=>b.p-a.p);
+ el('places').innerHTML=sorted.map(({l,i,p})=>`<button class="place ${selected===i?'selected':''}" data-index="${i}"><div class="flex"><strong>${l.name}</strong><span class="pct" style="color:${color(p)}">${data[i]?p+'%':'--'}</span></div><div class="region">${l.region}</div><div class="bar"><div class="fill" style="width:${p}%;background:${color(p)}"></div></div><div class="small muted">${data[i]?label(p):'Caricamento…'}</div></button>`).join('');
+ el('places').querySelectorAll('button').forEach(b=>b.onclick=()=>{selected=+b.dataset.index;render()});
+ renderDetail();
+}
+function renderDetail(){
+ const l=locations[selected],d=data[selected],p=d?.prob??0;
+ el('detail').innerHTML=`<div class="flex"><div><b style="font-size:19px">${l.name}</b><div class="small muted">${l.region} · ${l.lat.toFixed(2)}° N</div></div><div style="text-align:right"><div class="big" style="color:${color(p)}">${d?p+'%':'--'}</div><div class="small muted">${d?label(p):'Attendi dati'}</div></div></div><div class="bar"><div class="fill" style="width:${p}%;background:${color(p)}"></div></div><div class="statgrid"><div class="stat"><span class="small muted">Nuvolosità notturna</span><b>${d?d.cloud+'%':'--'}</b></div><div class="stat"><span class="small muted">Cielo potenzialmente sereno</span><b>${d?100-d.cloud+'%':'--'}</b></div><div class="stat"><span class="small muted">Indice Kp</span><b>${kp.toFixed(1)}</b></div><div class="stat"><span class="small muted">Condizione</span><b style="font-size:16px">${d?(d.night?'🌙 Buio':'☀️ Luce'):'--'}</b></div></div><p class="small">${d?(d.night?'🌙 Buio favorevole all’osservazione. Cerca un punto lontano dalle luci.':'☀️ In questo momento c’è luce: attendi la notte per osservare.'):'Recupero delle previsioni…'}</p>`;
+}
+async function loadKp(){
+ const r=await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',{cache:'no-store'});if(!r.ok)throw Error('NOAA');const a=await r.json();const rows=a.slice(1).filter(x=>Number.isFinite(Number(x[1])));if(!rows.length)throw Error('Kp');kp=Number(rows.at(-1)[1]);el('kp-time').textContent='Ultimo dato: '+rows.at(-1)[0].slice(11,16)+' UTC';
+}
+async function loadLocation(l,i){
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${l.lat}&longitude=${l.lon}&hourly=cloud_cover&daily=sunrise,sunset&forecast_days=2&timezone=Atlantic%2FReykjavik`;
+ const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Meteo');const j=await r.json(),now=new Date(),times=j.hourly.time.map(t=>new Date(t));let nightCloud=[],futureCloud=[];
+ times.forEach((t,k)=>{if(t>=now&&t-now<12*3600000){futureCloud.push(j.hourly.cloud_cover[k]);if(t.getHours()>=19||t.getHours()<5)nightCloud.push(j.hourly.cloud_cover[k]);}});
+ const vals=nightCloud.length?nightCloud:futureCloud,cloud=Math.round(vals.reduce((a,b)=>a+b,0)/(vals.length||1)),night=localHour()>=19||localHour()<5;
+ const base=[5,9,16,30,48,66,79,89,96,99][Math.min(9,Math.max(0,Math.round(kp)))];
+ data[i]={cloud,prob:clamp(base*(1-cloud/100)*(night?1:.04)),night};
+}
+async function update(){
+ el('status').textContent='Aggiornamento…';el('refresh').disabled=true;
+ try{await loadKp();const results=await Promise.allSettled(locations.map(loadLocation));const ok=results.filter(x=>x.status==='fulfilled').length;render();el('status').textContent=ok+'/'+locations.length+' località aggiornate';el('updated').textContent='Ultimo aggiornamento: '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' · Ora islandese: '+new Intl.DateTimeFormat('it-IT',{timeZone:'Atlantic/Reykjavik',hour:'2-digit',minute:'2-digit'}).format(new Date());}
+ catch(e){el('status').textContent='Connessione parziale';el('updated').textContent='Impossibile recuperare alcuni dati. Controlla la connessione e riprova.';render();}
+ finally{el('refresh').disabled=false;}
+}
+el('refresh').onclick=update;update();setInterval(update,600000);
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if(!window.matchMedia('(display-mode: standalone)').matches)el('installhint').style.display='block';
+</script>
+</body></html>
